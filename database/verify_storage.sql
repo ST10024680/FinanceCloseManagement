@@ -1,0 +1,12 @@
+USE finance_close;
+SELECT * FROM approval_rules;
+SELECT COUNT(*) AS templates FROM task_template;
+SELECT * FROM v_period_dashboard;
+SELECT period_id,status,COUNT(*) AS tasks FROM close_task GROUP BY period_id,status;
+SELECT id,period_id,amount,currency,status,stage FROM journal;
+SELECT * FROM journal_route_stage ORDER BY journal_id,stage_no;
+SELECT * FROM journal_approval ORDER BY journal_id,stage_no;
+SELECT id,filename,OCTET_LENGTH(content) AS evidence_bytes FROM attachment;
+SELECT id,period_id,document_type,profile,linked_record_id,linked_record_label,updated_at FROM financial_document ORDER BY updated_at DESC;
+SELECT id,document_id,filename,media_type,OCTET_LENGTH(file_data) AS file_bytes,uploaded_by,uploaded_at FROM financial_document_file ORDER BY uploaded_at DESC;
+SELECT id,actor,action,created_at FROM audit_log ORDER BY created_at DESC;

@@ -1,0 +1,57 @@
+<?xml version="1.0" ?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html" xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://primefaces.org/ui">
+  <h:body>
+    <ui:composition template="/layouts/basic-10.xhtml">
+      <ui:define name="title">Create Close Period</ui:define>
+      <ui:define name="content">
+        <h:outputStylesheet name="close-centre.css" library="finance"/>
+        <div class="close-centre start-close-page">
+          <div class="start-close-heading"><span class="start-close-symbol"><i class="pi pi-calendar-plus"></i></span><div><h2>Start Month-End Close</h2><p>Set up a financial closing period and assign the responsible finance team.</p></div></div>
+          <p class="start-close-hint"><i class="pi pi-info-circle"></i> Enter the financial period and select authorised Axon Ivy users for the approval roles. Dates use day / month / year.</p>
+          <h:form id="form">
+            <p:messages id="messages" showDetail="true"/>
+            <div class="start-close-fields">
+              <div class="start-close-field"><p:outputLabel for="company" value="Company"/>
+              <p:inputText id="company" value="#{data.startMonthEndClose.company}" maxlength="4000" required="true" requiredMessage="Company is required."/></div>
+              <div class="start-close-field"><p:outputLabel for="year" value="Financial year (configured fiscal range)"/>
+              <p:selectOneMenu id="year" value="#{data.startMonthEndClose.financial_Year}" required="true"><f:selectItems value="#{closeCentre.fiscalYearChoices}"/></p:selectOneMenu></div>
+              <div class="start-close-field"><p:outputLabel for="month" value="Financial month"/>
+              <p:selectOneMenu id="month" value="#{data.startMonthEndClose.month}" required="true">
+                <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                <f:selectItems value="#{['January','February','March','April','May','June','July','August','September','October','November','December']}" var="item" itemLabel="#{item}" itemValue="#{item}"/>
+              </p:selectOneMenu></div>
+              <div class="start-close-field"><p:outputLabel for="period_start_date" value="Period start date (DD/MM/YYYY)"/>
+              <p:calendar id="period_start_date" value="#{data.startMonthEndClose.period_start_date}" pattern="dd/MM/yyyy" showOn="button" navigator="true" required="true">
+                <f:convertDateTime pattern="dd/MM/yyyy"/>
+              </p:calendar></div>
+              <div class="start-close-field"><p:outputLabel for="period_End_Date" value="Period end date (DD/MM/YYYY)"/>
+              <p:calendar id="period_End_Date" value="#{data.startMonthEndClose.period_End_Date}" pattern="dd/MM/yyyy" showOn="button" navigator="true" required="true">
+                <f:convertDateTime pattern="dd/MM/yyyy"/>
+              </p:calendar></div>
+              <div class="start-close-field"><p:outputLabel for="target_Close_Date" value="Target close deadline (DD/MM/YYYY)"/>
+              <p:calendar id="target_Close_Date" value="#{data.startMonthEndClose.target_Close_Date}" pattern="dd/MM/yyyy" showOn="button" navigator="true" required="true">
+                <f:convertDateTime pattern="dd/MM/yyyy"/>
+              </p:calendar></div>
+              <div class="start-close-field"><p:outputLabel for="finance_Manager" value="Finance Manager"/>
+              <p:selectOneMenu id="finance_Manager" value="#{data.startMonthEndClose.finance_Manager}" required="true"><f:selectItem itemLabel="Select an authorised Finance Manager" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.financeManagerUsers}"/></p:selectOneMenu></div>
+              <div class="start-close-field"><p:outputLabel for="controller" value="Controller"/>
+              <p:selectOneMenu id="controller" value="#{data.startMonthEndClose.controller}" required="true"><f:selectItem itemLabel="Select an authorised Controller" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.controllerUsers}"/></p:selectOneMenu></div>
+              <div class="start-close-field"><p:outputLabel for="cfo" value="CFO"/>
+              <p:selectOneMenu id="cfo" value="#{data.startMonthEndClose.cfo}" required="true"><f:selectItem itemLabel="Select an authorised CFO" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.cfoUsers}"/></p:selectOneMenu></div>
+              <div class="start-close-field"><p:outputLabel for="previous" value="Copy previous period"/>
+              <p:selectOneMenu id="previous" value="#{data.startMonthEndClose.previousPeriodId}">
+                <f:selectItem itemLabel="Use active task templates" itemValue=""/>
+                <f:selectItems value="#{closeCentre.state.periods}" var="period" itemLabel="#{period.label}" itemValue="#{period.id}"/>
+              </p:selectOneMenu></div>
+            </div>
+            <div class="close-actions">
+              <p:commandButton value="Create Close Period" actionListener="#{closeCentre.createFromForm(data.startMonthEndClose)}" process="@form" update="@form" oncomplete="if (!args.validationFailed) finishCreatePeriod();" icon="pi pi-plus"/>
+              <p:commandLink value="Cancel" actionListener="#{ivyWorkflowView.cancel()}" process="@this"/>
+            </div>
+            <p:remoteCommand name="finishCreatePeriod" actionListener="#{logic.close}" process="@this"/>
+          </h:form>
+        </div>
+      </ui:define>
+    </ui:composition>
+  </h:body>
+</html>

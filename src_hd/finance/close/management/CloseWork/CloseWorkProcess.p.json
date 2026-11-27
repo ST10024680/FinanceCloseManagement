@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A201B8A212A2569",
+  "config": {
+    "data": "finance.close.management.CloseWork.CloseWorkData"
+  },
+  "elements": [
+    {
+      "id": "start",
+      "type": "HtmlDialogStart",
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 60
+        }
+      },
+      "name": "start(String)",
+      "config": {
+        "signature": "start",
+        "guid": "1A20A377F5E904A0",
+        "input": {
+          "params": [
+            {
+              "name": "workId",
+              "type": "String"
+            }
+          ],
+          "map": {
+            "out.workId": "param.workId"
+          }
+        }
+      },
+      "connect": [
+        {
+          "id": "startc",
+          "to": "screen"
+        }
+      ]
+    },
+    {
+      "id": "screen",
+      "type": "HtmlDialogEnd",
+      "visual": {
+        "at": {
+          "x": 260,
+          "y": 60
+        }
+      }
+    },
+    {
+      "id": "close",
+      "type": "HtmlDialogEventStart",
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 170
+        }
+      },
+      "name": "close",
+      "config": {
+        "guid": "1A2062B87B013873",
+        "output": {
+          "code": "finance.close.management.core.CloseService.assertFinished(in.workId);"
+        }
+      },
+      "connect": [
+        {
+          "id": "closec",
+          "to": "exit"
+        }
+      ]
+    },
+    {
+      "id": "exit",
+      "type": "HtmlDialogExit",
+      "visual": {
+        "at": {
+          "x": 260,
+          "y": 170
+        }
+      }
+    }
+  ],
+  "kind": "HTML_DIALOG"
+}

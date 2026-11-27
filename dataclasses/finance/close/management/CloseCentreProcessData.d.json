@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.axonivy.com/data-class/12.0.1/data-class.json",
+  "simpleName": "CloseCentreProcessData",
+  "namespace": "finance.close.management",
+  "fields": [
+    {
+      "name": "periodId",
+      "type": "String"
+    }
+  ]
+}

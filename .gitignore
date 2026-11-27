@@ -1,0 +1,24 @@
+# general
+Thumbs.db
+.DS_Store
+*~
+*.log
+
+# java
+*.class
+hs_err_pid*
+
+# maven
+target/
+lib/mvn-deps/
+
+# ivy
+classes/
+src_dataClasses/
+src_wsproc/
+logs/
+
+# Local environment configuration — never commit credentials or tokens.
+config/databases.yaml
+config/users.xml
+config/variables.yaml

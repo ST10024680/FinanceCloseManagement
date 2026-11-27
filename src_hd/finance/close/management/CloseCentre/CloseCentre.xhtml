@@ -1,0 +1,747 @@
+<?xml version="1.0" ?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html" xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://primefaces.org/ui">
+  <h:body>
+    <ui:composition template="/layouts/basic-10.xhtml">
+      <ui:define name="title">Month-End Close Control Centre</ui:define>
+      <ui:define name="content">
+        <h:outputStylesheet name="close-centre.css" library="finance"/>
+        <div class="close-centre">
+          <f:event type="preRenderView" listener="#{closeCentre.openPeriod(data.periodId)}"/>
+          <div class="close-hero">
+            <div>
+              <span class="close-eyebrow">FINANCE OPERATIONS</span>
+              <h1>Month-End Close Control Centre</h1>
+              <p>Plan, reconcile, approve and close with a clear audit trail.</p>
+            </div>
+            <span class="close-badge">Axon Ivy 12</span>
+          </div>
+          <h:form id="selector">
+            <p:messages showDetail="true"/>
+            <p:selectOneMenu value="#{closeCentre.selectedPeriodId}">
+              <f:selectItem itemLabel="Choose close period" itemValue=""/>
+              <f:selectItems value="#{closeCentre.state.periods}" var="period" itemLabel="#{period.label}" itemValue="#{period.id}"/>
+              <p:ajax listener="#{closeCentre.selectPeriod}" update="@all"/>
+            </p:selectOneMenu>
+            <p:commandButton value="Refresh" actionListener="#{closeCentre.refresh}" process="@this" update="@all"/>
+          </h:form>
+          <h:panelGroup layout="block" rendered="#{not empty closeCentre.period}">
+            <h2>
+              <h:outputText value="#{closeCentre.period.label}"/>
+            </h2>
+            <div class="close-kpis">
+              <div class="close-kpi">
+                <span>Completion</span>
+                <strong>
+                  <h:outputText value="#{closeCentre.period.completion}"/>
+                </strong>
+              </div>
+              <div class="close-kpi">
+                <span>Tasks approved</span>
+                <strong>
+                  <h:outputText value="#{closeCentre.period.approvedCount}"/>
+                </strong>
+              </div>
+              <div class="close-kpi">
+                <span>Overdue</span>
+                <strong>
+                  <h:outputText value="#{closeCentre.overdueCount}"/>
+                </strong>
+              </div>
+              <div class="close-kpi">
+                <span>Open exceptions</span>
+                <strong>
+                  <h:outputText value="#{closeCentre.period.openExceptionCount}"/>
+                </strong>
+              </div>
+              <div class="close-kpi">
+                <span>Awaiting review</span>
+                <strong>
+                  <h:outputText value="#{closeCentre.period.reviewCount}"/>
+                </strong>
+              </div>
+              <div class="close-kpi">
+                <span>Journals awaiting approval</span>
+                <strong>
+                  <h:outputText value="#{closeCentre.period.pendingJournalAmount}"/>
+                </strong>
+              </div>
+            </div>
+            <p:progressBar value="#{closeCentre.period.completion}" labelTemplate="{value}% approved"/>
+            <p class="close-meta">
+              Status: 
+              <h:outputText value="#{closeCentre.period.status}"/>
+               · Currency: 
+              <h:outputText value="#{closeCentre.period.currency}"/>
+               · Target: 
+              <h:outputText value="#{closeCentre.period.targetDate}"/>
+            </p>
+          </h:panelGroup>
+          <p:tabView id="tabs" dynamic="false" activeIndex="#{closeCentre.activeTabIndex}">
+            <p:tab title="My Work">
+              <h:form id="myWork">
+                <p:commandButton value="Refresh and repair task links" actionListener="#{closeCentre.repairTaskLinks}" process="@this" update="@all"/>
+                <p><h:outputText value="#{closeCentre.linkRecoveryMessage}" rendered="#{not empty closeCentre.linkRecoveryMessage}"/></p>
+                <p:dataTable value="#{closeCentre.myWork}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Task">
+                    <h:outputText value="#{row.title}"/>
+                  </p:column>
+                  <p:column headerText="Role">
+                    <h:outputText value="#{row.role}"/>
+                  </p:column>
+                  <p:column headerText="Due">
+                    <h:outputText value="#{row.dueDate}"/>
+                  </p:column>
+                  <p:column headerText="Open">
+                    <h:outputLink value="#{closeCentre.taskLink(row)}" rendered="#{not empty closeCentre.taskLink(row)}" styleClass="close-link">Open workflow task</h:outputLink>
+                    <h:outputText value="Assigning… refresh shortly" rendered="#{row.nativeTaskId eq 0}"/>
+                    <h:outputText value="No unique live task found. Refresh and repair task links, or check the matching task on Home." rendered="#{row.nativeTaskId gt 0 and empty closeCentre.taskLink(row)}"/>
+                  </p:column>
+                </p:dataTable>
+                <p>Open a workflow task to submit evidence, investigate a difference or make an approval decision.</p>
+              </h:form>
+            </p:tab>
+            <p:tab title="Close Tasks">
+              <h:form id="tasks">
+                <p:messages showDetail="true"/>
+                <p:dataTable value="#{closeCentre.period.tasks}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Task">
+                    <h:outputText value="#{row.name}"/>
+                  </p:column>
+                  <p:column headerText="Department">
+                    <h:outputText value="#{row.department}"/>
+                  </p:column>
+                  <p:column headerText="Owner">
+                    <h:outputText value="#{row.ownerUsername}"/>
+                  </p:column>
+                  <p:column headerText="Role">
+                    <h:outputText value="#{row.ownerRole}"/>
+                  </p:column>
+                  <p:column headerText="Due">
+                    <h:outputText value="#{row.dueDate}"/>
+                  </p:column>
+                  <p:column headerText="Mandatory">
+                    <h:outputText value="#{row.mandatory}"/>
+                  </p:column>
+                  <p:column headerText="Status">
+                    <h:outputText value="#{row.status}"/>
+                  </p:column>
+                  <p:column headerText="Difference">
+                    <h:outputText value="#{row.difference}"/>
+                  </p:column>
+                </p:dataTable>
+                <h:panelGroup rendered="#{closeCentre.manager and closeCentre.period.status eq 'OPEN'}">
+                  <h3>Assign a task</h3>
+                  <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                    <p:outputLabel for="assignTask" value="Task"/>
+                    <p:selectOneMenu id="assignTask" value="#{closeCentre.selectedRecordId}" required="true">
+                      <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                      <f:selectItems value="#{closeCentre.period.tasks}" var="item" itemLabel="#{item.name}" itemValue="#{item.id}"/>
+                    </p:selectOneMenu>
+                    <p:outputLabel for="assignee" value="Ivy username"/>
+                    <p:inputText id="assignee" value="#{closeCentre.assignedUsername}" maxlength="4000" required="true" requiredMessage="Ivy username is required."/>
+                    <p:outputLabel for="due" value="Payment due date (YYYY-MM-DD)"/>
+                    <p:inputText id="due" value="#{closeCentre.assignedDueDate}" maxlength="4000" required="true" requiredMessage="Due date (yyyy-MM-dd) is required."/>
+                  </p:panelGrid>
+                  <p:commandButton value="Assign" actionListener="#{closeCentre.assignTask}" process="@form" update="@form"/>
+                </h:panelGroup>
+              </h:form>
+            </p:tab>
+            <p:tab title="Exceptions">
+              <h:form>
+                <p:dataTable value="#{closeCentre.period.exceptions}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Reason">
+                    <h:outputText value="#{row.reason}"/>
+                  </p:column>
+                  <p:column headerText="Description">
+                    <h:outputText value="#{row.description}"/>
+                  </p:column>
+                  <p:column headerText="Amount">
+                    <h:outputText value="#{row.amount}"/>
+                  </p:column>
+                  <p:column headerText="Status">
+                    <h:outputText value="#{row.status}"/>
+                  </p:column>
+                  <p:column headerText="Resolution">
+                    <h:outputText value="#{row.resolution}"/>
+                  </p:column>
+                </p:dataTable>
+              </h:form>
+            </p:tab>
+            <p:tab title="Journals &amp; Accruals">
+              <h:form id="journals">
+                <p:messages showDetail="true"/>
+                <p:dataTable value="#{closeCentre.period.journals}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Description">
+                    <h:outputText value="#{row.description}"/>
+                  </p:column>
+                  <p:column headerText="Amount">
+                    <h:outputText value="#{row.amount}"/>
+                  </p:column>
+                  <p:column headerText="Status">
+                    <h:outputText value="#{row.status}"/>
+                  </p:column>
+                  <p:column headerText="Route">
+                    <h:outputText value="#{row.route}"/>
+                  </p:column>
+                  <p:column headerText="Approved by">
+                    <h:outputText value="#{row.approvals}"/>
+                  </p:column>
+                  <p:column headerText="ERP reference">
+                    <h:outputText value="#{row.postingReference}"/>
+                  </p:column>
+                  <p:column>
+                    <p:commandButton value="Cancel rejected" actionListener="#{closeCentre.cancelJournal(row)}" process="@this" update="@form" rendered="#{row.status eq 'REJECTED'}"/>
+                    <p:commandButton value="Record posting" actionListener="#{closeCentre.markPosted(row)}" process="@this postingRef" update="@form" rendered="#{closeCentre.poster and row.status eq 'APPROVED'}"/>
+                  </p:column>
+                </p:dataTable>
+                <p:outputLabel for="postingRef" value="ERP posting reference"/>
+                <p:inputText id="postingRef" value="#{closeCentre.postingReference}" maxlength="4000"/>
+                <h3>Accrual schedule</h3>
+                <p:dataTable value="#{closeCentre.period.accruals}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Description">
+                    <h:outputText value="#{row.description}"/>
+                  </p:column>
+                  <p:column headerText="Amount">
+                    <h:outputText value="#{row.amount}"/>
+                  </p:column>
+                  <p:column headerText="Reversal date">
+                  <p:calendar id="period_start_date" value="#{row.reversalDate}" pattern="dd/MM/yyyy" showOn="button" navigator="true" required="true">
+                <f:convertDateTime pattern="dd/MM/yyyy"/>
+              </p:calendar>
+                    
+                  </p:column>
+                  <p:column headerText="Status">
+                    <h:outputText value="#{row.status}"/>
+                  </p:column>
+                </p:dataTable>
+              </h:form>
+              <h:form id="newJournal" rendered="#{closeCentre.journalCreator and closeCentre.period.status eq 'OPEN'}">
+                <p:messages showDetail="true"/>
+                <h3>Create balanced journal request</h3>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="description" value="Reason for journal / transaction description"/>
+                  <p:inputText id="description" value="#{closeCentre.journalInput.description}" maxlength="4000" required="true" requiredMessage="Description is required."/>
+                  <p:outputLabel for="reason" value="Reason"/>
+                  <p:inputTextarea id="reason" value="#{closeCentre.journalInput.reason}" rows="3" maxlength="4000" required="true" requiredMessage="Reason is required."/>
+                  <p:outputLabel for="debit" value="Debit account"/>
+                  <p:inputText id="debit" value="#{closeCentre.journalInput.debitAccount}" maxlength="4000" required="true" requiredMessage="Debit account is required."/>
+                  <p:outputLabel for="credit" value="Credit account"/>
+                  <p:inputText id="credit" value="#{closeCentre.journalInput.creditAccount}" maxlength="4000" required="true" requiredMessage="Credit account is required."/>
+                  <p:outputLabel for="amount" value="Amount"/>
+                  <p:inputNumber id="amount" value="#{closeCentre.journalInput.amount}" decimalPlaces="2" minValue="0" required="true" requiredMessage="Amount is required."/>
+                  <p:outputLabel for="accrual" value="This is an accrual"/>
+                  <p:selectBooleanCheckbox id="accrual" value="#{closeCentre.journalInput.accrual}"/>
+                  <p:outputLabel for="reversal" value="Reversal date (yyyy-MM-dd)"/>
+                  <p:inputText id="reversal" value="#{closeCentre.journalInput.reversalDate}" maxlength="4000"/>
+                </p:panelGrid>
+                <p:commandButton value="Submit journal for approval" actionListener="#{closeCentre.createJournal}" process="@form" update="@all"/>
+              </h:form>
+            </p:tab>
+            <p:tab title="Supporting Documents">
+              <h:form id="financialDocuments" enctype="multipart/form-data">
+                <p:messages showDetail="true"/>
+                <h3>Supporting Documents — link evidence to a finance task</h3>
+                <p>Select the finance task or journal first. The relevant fields will appear for that type of document. Enter dates in day-month-year order (DD-MM-YYYY), using the date printed on the original document. Save draft records the details and audit history.</p>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="linkedRecord" value="Related finance task or journal (required)"/>
+                  <p:selectOneMenu id="linkedRecord" value="#{closeCentre.financialDocumentRecordId}" required="true" requiredMessage="Select the task or journal the document supports.">
+                    <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                    <f:selectItems value="#{closeCentre.period.tasks}" var="item" itemLabel="#{item.name}" itemValue="#{item.id}"/>
+                    <f:selectItems value="#{closeCentre.period.journals}" var="journal" itemLabel="Journal: #{journal.description}" itemValue="#{journal.id}"/>
+                    <p:ajax process="@this" update="@form" listener="#{closeCentre.selectFinancialDocumentRecord}"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel value="Document category / required details"/>
+                  <h:outputText id="profileLabel" value="#{closeCentre.financialDocumentProfileLabel}"/>
+                  <p:outputLabel value="Linked task or journal"/>
+                  <h:outputText value="#{closeCentre.financialDocumentRecordLabel}"/>
+                </p:panelGrid>
+                <p:outputPanel id="documentFields" layout="block">
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'PAYABLE'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_supplier" value="Supplier / vendor name"/>
+                      <p:inputText id="fd_supplier" value="#{closeCentre.financialDocumentFields['supplier']}" maxlength="250"/>
+                      <p:outputLabel for="fd_invoiceNumber" value="Supplier invoice number (as printed)"/>
+                      <p:inputText id="fd_invoiceNumber" value="#{closeCentre.financialDocumentFields['invoiceNumber']}" maxlength="250"/>
+                      <p:outputLabel for="fd_invoiceDate" value="Invoice issue date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_invoiceDate" value="#{closeCentre.financialDocumentFields['invoiceDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_dueDate" value="Payment due date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_dueDate" value="#{closeCentre.financialDocumentFields['dueDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_subtotal" value="Subtotal"/>
+                      <p:inputText id="fd_subtotal" value="#{closeCentre.financialDocumentFields['subtotal']}" maxlength="250"/>
+                      <p:outputLabel for="fd_vat" value="VAT amount"/>
+                      <p:inputText id="fd_vat" value="#{closeCentre.financialDocumentFields['vat']}" maxlength="250"/>
+                      <p:outputLabel for="fd_total" value="Total amount"/>
+                      <p:inputText id="fd_total" value="#{closeCentre.financialDocumentFields['total']}" maxlength="250"/>
+                      <p:outputLabel for="fd_erpReference" value="ERP / accounting system reference"/>
+                      <p:inputText id="fd_erpReference" value="#{closeCentre.financialDocumentFields['erpReference']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'BANK'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_bankName" value="Bank name"/>
+                      <p:inputText id="fd_bankName" value="#{closeCentre.financialDocumentFields['bankName']}" maxlength="250"/>
+                      <p:outputLabel for="fd_accountReference" value="Bank account reference / identifier"/>
+                      <p:inputText id="fd_accountReference" value="#{closeCentre.financialDocumentFields['accountReference']}" maxlength="250"/>
+                      <p:outputLabel for="fd_statementStart" value="Statement period start (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_statementStart" value="#{closeCentre.financialDocumentFields['statementStart']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_statementEnd" value="Statement period end (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_statementEnd" value="#{closeCentre.financialDocumentFields['statementEnd']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_openingBalance" value="Opening balance (start of statement period)"/>
+                      <p:inputText id="fd_openingBalance" value="#{closeCentre.financialDocumentFields['openingBalance']}" maxlength="250"/>
+                      <p:outputLabel for="fd_closingBalance" value="Closing balance (end of statement period)"/>
+                      <p:inputText id="fd_closingBalance" value="#{closeCentre.financialDocumentFields['closingBalance']}" maxlength="250"/>
+                      <p:outputLabel for="fd_erpBalance" value="Closing balance recorded in ERP"/>
+                      <p:inputText id="fd_erpBalance" value="#{closeCentre.financialDocumentFields['erpBalance']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'PAYMENT'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_paymentReference" value="Payment confirmation / transaction reference"/>
+                      <p:inputText id="fd_paymentReference" value="#{closeCentre.financialDocumentFields['paymentReference']}" maxlength="250"/>
+                      <p:outputLabel for="fd_direction" value="Payment direction (money in / money out)"/>
+                      <p:inputText id="fd_direction" value="#{closeCentre.financialDocumentFields['direction']}" maxlength="250"/>
+                      <p:outputLabel for="fd_counterparty" value="Payer or recipient name"/>
+                      <p:inputText id="fd_counterparty" value="#{closeCentre.financialDocumentFields['counterparty']}" maxlength="250"/>
+                      <p:outputLabel for="fd_paymentDate" value="Date payment was made / received (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_paymentDate" value="#{closeCentre.financialDocumentFields['paymentDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_paymentAmount" value="Amount"/>
+                      <p:inputText id="fd_paymentAmount" value="#{closeCentre.financialDocumentFields['paymentAmount']}" maxlength="250"/>
+                      <p:outputLabel for="fd_relatedInvoice" value="Related invoice number (if applicable)"/>
+                      <p:inputText id="fd_relatedInvoice" value="#{closeCentre.financialDocumentFields['relatedInvoice']}" maxlength="250"/>
+                      <p:outputLabel for="fd_bankReference" value="Bank transaction reference"/>
+                      <p:inputText id="fd_bankReference" value="#{closeCentre.financialDocumentFields['bankReference']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'JOURNAL'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_journalReference" value="Journal reference"/>
+                      <p:inputText id="fd_journalReference" value="#{closeCentre.financialDocumentFields['journalReference']}" maxlength="250"/>
+                      <p:outputLabel for="fd_journalDate" value="Journal entry date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_journalDate" value="#{closeCentre.financialDocumentFields['journalDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_description" value="Reason for journal / transaction description"/>
+                      <p:inputText id="fd_description" value="#{closeCentre.financialDocumentFields['description']}" maxlength="250"/>
+                      <p:outputLabel for="fd_debitAccount" value="Debit account"/>
+                      <p:inputText id="fd_debitAccount" value="#{closeCentre.financialDocumentFields['debitAccount']}" maxlength="250"/>
+                      <p:outputLabel for="fd_creditAccount" value="Credit account"/>
+                      <p:inputText id="fd_creditAccount" value="#{closeCentre.financialDocumentFields['creditAccount']}" maxlength="250"/>
+                      <p:outputLabel for="fd_debitAmount" value="Debit amount"/>
+                      <p:inputText id="fd_debitAmount" value="#{closeCentre.financialDocumentFields['debitAmount']}" maxlength="250"/>
+                      <p:outputLabel for="fd_creditAmount" value="Credit amount"/>
+                      <p:inputText id="fd_creditAmount" value="#{closeCentre.financialDocumentFields['creditAmount']}" maxlength="250"/>
+                      <p:outputLabel for="fd_postingReference" value="ERP posting reference"/>
+                      <p:inputText id="fd_postingReference" value="#{closeCentre.financialDocumentFields['postingReference']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'RECEIVABLE'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_rec_customer" value="Customer name"/>
+                      <p:inputText id="fd_rec_customer" value="#{closeCentre.financialDocumentFields['customer']}" maxlength="250"/>
+                      <p:outputLabel for="fd_rec_number" value="Invoice or credit note number"/>
+                      <p:inputText id="fd_rec_number" value="#{closeCentre.financialDocumentFields['documentNumber']}" maxlength="250"/>
+                      <p:outputLabel for="fd_rec_date" value="Document issue date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_rec_date" value="#{closeCentre.financialDocumentFields['documentDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_rec_dueDate" value="Payment due date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_rec_dueDate" value="#{closeCentre.financialDocumentFields['dueDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_rec_subtotal" value="Subtotal"/>
+                      <p:inputText id="fd_rec_subtotal" value="#{closeCentre.financialDocumentFields['subtotal']}" maxlength="250"/>
+                      <p:outputLabel for="fd_rec_vat" value="VAT amount"/>
+                      <p:inputText id="fd_rec_vat" value="#{closeCentre.financialDocumentFields['vat']}" maxlength="250"/>
+                      <p:outputLabel for="fd_rec_total" value="Total amount"/>
+                      <p:inputText id="fd_rec_total" value="#{closeCentre.financialDocumentFields['total']}" maxlength="250"/>
+                      <p:outputLabel for="fd_rec_erp" value="ERP / accounting system reference"/>
+                      <p:inputText id="fd_rec_erp" value="#{closeCentre.financialDocumentFields['erpReference']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'ASSET'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_asset_number" value="Asset number"/>
+                      <p:inputText id="fd_asset_number" value="#{closeCentre.financialDocumentFields['assetNumber']}" maxlength="250"/>
+                      <p:outputLabel for="fd_asset_description" value="Asset description"/>
+                      <p:inputText id="fd_asset_description" value="#{closeCentre.financialDocumentFields['assetDescription']}" maxlength="250"/>
+                      <p:outputLabel for="fd_asset_acquisition" value="Asset purchase / acquisition date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_asset_acquisition" value="#{closeCentre.financialDocumentFields['acquisitionDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_asset_cost" value="Cost"/>
+                      <p:inputText id="fd_asset_cost" value="#{closeCentre.financialDocumentFields['cost']}" maxlength="250"/>
+                      <p:outputLabel for="fd_asset_depreciation" value="Accumulated depreciation"/>
+                      <p:inputText id="fd_asset_depreciation" value="#{closeCentre.financialDocumentFields['accumulatedDepreciation']}" maxlength="250"/>
+                      <p:outputLabel for="fd_asset_disposalDate" value="Asset disposal date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_asset_disposalDate" value="#{closeCentre.financialDocumentFields['disposalDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_asset_proceeds" value="Disposal proceeds"/>
+                      <p:inputText id="fd_asset_proceeds" value="#{closeCentre.financialDocumentFields['disposalProceeds']}" maxlength="250"/>
+                      <p:outputLabel for="fd_asset_erp" value="ERP / accounting system reference"/>
+                      <p:inputText id="fd_asset_erp" value="#{closeCentre.financialDocumentFields['erpReference']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                  <h:panelGroup layout="block" rendered="#{closeCentre.financialDocumentProfile eq 'INTERCOMPANY'}">
+                    <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                      <p:outputLabel for="fd_ic_counterparty" value="Other company / intercompany entity"/>
+                      <p:inputText id="fd_ic_counterparty" value="#{closeCentre.financialDocumentFields['counterpartyEntity']}" maxlength="250"/>
+                      <p:outputLabel for="fd_ic_reference" value="Intercompany reference"/>
+                      <p:inputText id="fd_ic_reference" value="#{closeCentre.financialDocumentFields['reference']}" maxlength="250"/>
+                      <p:outputLabel for="fd_ic_date" value="Document issue date (DD-MM-YYYY)"/>
+                      <p:calendar id="fd_ic_date" value="#{closeCentre.financialDocumentFields['documentDate']}" pattern="dd-MM-yyyy" showOn="button" navigator="true" placeholder="DD-MM-YYYY"/>
+                      <p:outputLabel for="fd_ic_amount" value="Amount"/>
+                      <p:inputText id="fd_ic_amount" value="#{closeCentre.financialDocumentFields['amount']}" maxlength="250"/>
+                      <p:outputLabel for="fd_ic_currency" value="Currency"/>
+                      <p:inputText id="fd_ic_currency" value="#{closeCentre.financialDocumentFields['currency']}" maxlength="250"/>
+                      <p:outputLabel for="fd_ic_confirmation" value="Intercompany balance confirmation status"/>
+                      <p:inputText id="fd_ic_confirmation" value="#{closeCentre.financialDocumentFields['confirmationStatus']}" maxlength="250"/>
+                      <p:outputLabel for="fd_ic_erp" value="ERP / accounting system reference"/>
+                      <p:inputText id="fd_ic_erp" value="#{closeCentre.financialDocumentFields['erpReference']}" maxlength="250"/>
+                    </p:panelGrid>
+                  </h:panelGroup>
+                </p:outputPanel>
+                <p:commandButton value="Clear form" actionListener="#{closeCentre.clearFinancialDocumentDraft}" process="@this" update="@form"/>
+                <p:commandButton value="Save draft" action="#{closeCentre.saveFinancialDocumentDraft}" process="@form" update="@form"/>
+                <p:messages showDetail="true"/>
+                <h3>Supporting attachments</h3>
+                <p>Attach an original PDF, JPG or PNG (maximum 2 MB) before the first save or while editing. Files chosen for a new document are queued until you click Save draft; files for an existing draft upload immediately. Files are retained; uploading again creates another attachment rather than overwriting the original. The server stores the original file name, shortened when necessary to the 180 characters the register allows, and offers the file under that name again on download.</p>
+                <p:fileUpload listener="#{closeCentre.uploadFinancialDocument}" mode="advanced" auto="true" multiple="false" sizeLimit="2097152" process="@this" update="@form"/>
+                <h:panelGroup rendered="#{empty closeCentre.editingFinancialDocumentId}">
+                  <p:dataTable value="#{closeCentre.pendingFinancialFiles}" var="pending" emptyMessage="No files queued. Choose a file, then click Save draft." rows="5">
+                    <p:column headerText="Files awaiting initial save"><h:outputText value="#{pending.name}"/></p:column>
+                  </p:dataTable>
+                </h:panelGroup>
+                <h:panelGroup rendered="#{not empty closeCentre.editingFinancialDocumentId}">
+                  <p:dataTable value="#{closeCentre.financialDocumentFiles}" var="file" emptyMessage="No attachments for this draft yet." rows="10" paginator="true">
+                    <p:column headerText="File"><h:outputText value="#{file.filename}"/></p:column>
+                    <p:column headerText="Uploaded by"><h:outputText value="#{file.uploadedBy}"/></p:column>
+                    <p:column headerText="Uploaded at"><h:outputText value="#{file.uploadedAt}"/></p:column>
+                    <p:column headerText="Download"><p:commandButton value="Download" ajax="false"><p:fileDownload value="#{closeCentre.downloadFinancialDocument(file)}"/></p:commandButton></p:column>
+                  </p:dataTable>
+                </h:panelGroup>
+                <h3>Saved drafts for selected period</h3>
+                <p:dataTable value="#{closeCentre.financialDocumentDrafts}" var="doc" emptyMessage="No financial document drafts saved for this period." paginator="true" rows="10">
+                  <p:column headerText="Supports"><h:outputText value="#{closeCentre.financialDocumentLink(doc)}"/></p:column>
+                  <p:column headerText="Capture fields"><h:outputText value="#{closeCentre.financialDocumentFieldsLabel(doc)}"/></p:column>
+                  <p:column headerText="Status"><h:outputText value="DRAFT"/></p:column>
+                  <p:column headerText="Created by"><h:outputText value="#{doc.createdBy}"/></p:column>
+                  <p:column headerText="Last updated"><h:outputText value="#{doc.updatedAt}"/></p:column>
+                  <p:column headerText="Action"><p:commandButton value="Edit" actionListener="#{closeCentre.editFinancialDocumentDraft(doc)}" process="@this" update="@form"/></p:column>
+                </p:dataTable>
+                <p>Phase 3 stores original PDF/image attachments in MySQL and logs upload events. Approval workflows and reconciliation matching are not yet connected.</p>
+              </h:form>
+            </p:tab>
+            <p:tab title="Close Approval">
+              <h:form id="closeApproval">
+                <p:messages showDetail="true"/>
+                <h3>Close readiness</h3>
+                <p>Every mandatory task must be approved, every exception resolved and every journal approved or posted.</p>
+                <ui:repeat value="#{closeCentre.blockers}" var="blocker">
+                  <div class="close-blocker">
+                    <h:outputText value="#{blocker}"/>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Ready for close approval." rendered="#{empty closeCentre.blockers and not empty closeCentre.period}"/>
+                <p:commandButton value="Request controller approval" actionListener="#{closeCentre.requestClose}" process="@this" update="@all" rendered="#{closeCentre.manager and closeCentre.period.status eq 'OPEN'}"/>
+                <p:commandButton value="Check reminders and due reversals" actionListener="#{closeCentre.runDeadlineCheck}" process="@this" update="@all" rendered="#{closeCentre.manager or closeCentre.admin}"/>
+              </h:form>
+            </p:tab>
+            <p:tab title="Notifications">
+              <h:form>
+                <p:dataTable value="#{closeCentre.notices}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Time">
+                    <h:outputText value="#{row.createdAt}"/>
+                  </p:column>
+                  <p:column headerText="Message">
+                    <h:outputText value="#{row.message}"/>
+                  </p:column>
+                </p:dataTable>
+              </h:form>
+            </p:tab>
+            <p:tab title="Audit">
+              <h:form>
+                <p:dataTable value="#{closeCentre.audit}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Time">
+                    <h:outputText value="#{row.timestamp}"/>
+                  </p:column>
+                  <p:column headerText="User">
+                    <h:outputText value="#{row.actor}"/>
+                  </p:column>
+                  <p:column headerText="Action">
+                    <h:outputText value="#{row.action}"/>
+                  </p:column>
+                  <p:column headerText="Detail">
+                    <h:outputText value="#{row.detail}"/>
+                  </p:column>
+                </p:dataTable>
+                <p:commandButton value="Export audit CSV" ajax="false" process="@this">
+                  <p:fileDownload value="#{closeCentre.auditDownload}"/>
+                </p:commandButton>
+              </h:form>
+            </p:tab>
+            <p:tab title="Edit Period" rendered="#{closeCentre.manager}">
+              <h:form id="editPeriod">
+                <p:messages showDetail="true"/>
+                <h3>Edit an existing financial period</h3>
+                <p>Select a period already created in the system. All existing periods are listed, even if they have no financial documents or completed tasks. Only OPEN periods can be changed.</p>
+                <p:outputLabel for="editExistingPeriod" value="Existing financial period"/>
+                <p:selectOneMenu id="editExistingPeriod" value="#{closeCentre.editSelectedPeriodId}" style="width:100%;max-width:560px">
+                  <f:selectItem itemLabel="Choose an existing period..." itemValue="" noSelectionOption="true"/>
+                  <f:selectItems value="#{closeCentre.state.periods}" var="existing" itemLabel="#{existing.label}" itemValue="#{existing.id}"/>
+                  <p:ajax listener="#{closeCentre.chooseEditPeriod}" process="@this" update="@form"/>
+                </p:selectOneMenu>
+                <p style="margin-top:12px">Select a period and click Load Details to edit its saved information. Unfinished task deadlines move with the target date. Entity, year and month can change only before work starts.</p>
+                <p:commandButton value="Load details" actionListener="#{closeCentre.beginEditPeriod}" process="@this editExistingPeriod" update="@form"/>
+                <h:panelGroup rendered="#{not empty closeCentre.editPeriodInput}">
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="entity" value="Entity"/>
+                  <p:selectOneMenu id="entity" value="#{closeCentre.editPeriodInput.entityId}" required="true">
+                    <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                    <f:selectItems value="#{closeCentre.state.entities}" var="item" itemLabel="#{item.name}" itemValue="#{item.id}"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel for="year" value="Calendar year (YYYY, saved period)"/>
+                  <p:inputNumber id="year" value="#{closeCentre.editPeriodInput.year}" decimalPlaces="0" thousandSeparator="" required="true" requiredMessage="Financial year is required."/>
+                  <p:outputLabel for="month" value="Financial month (select month name)"/>
+                  <p:selectOneMenu id="month" value="#{closeCentre.editPeriodInput.month}" required="true" requiredMessage="Please select a financial month.">
+                    <f:selectItem itemLabel="Select financial month" itemValue="#{null}" noSelectionOption="true"/>
+                    <f:selectItem itemLabel="01 — January" itemValue="1"/>
+                    <f:selectItem itemLabel="02 — February" itemValue="2"/>
+                    <f:selectItem itemLabel="03 — March" itemValue="3"/>
+                    <f:selectItem itemLabel="04 — April" itemValue="4"/>
+                    <f:selectItem itemLabel="05 — May" itemValue="5"/>
+                    <f:selectItem itemLabel="06 — June" itemValue="6"/>
+                    <f:selectItem itemLabel="07 — July" itemValue="7"/>
+                    <f:selectItem itemLabel="08 — August" itemValue="8"/>
+                    <f:selectItem itemLabel="09 — September" itemValue="9"/>
+                    <f:selectItem itemLabel="10 — October" itemValue="10"/>
+                    <f:selectItem itemLabel="11 — November" itemValue="11"/>
+                    <f:selectItem itemLabel="12 — December" itemValue="12"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel for="target" value="Target close deadline (DD-MM-YYYY)"/>
+                  <p:inputText id="target" value="#{closeCentre.editPeriodInput.targetDate}" maxlength="4000" required="true" requiredMessage="Target close deadline is required."/>
+                  <p:outputLabel for="closingDate" value="Planned / expected closing date (DD-MM-YYYY)"/>
+                  <p:inputText id="closingDate" value="#{closeCentre.editPeriodInput.closingDate}" required="true" requiredMessage="Planned closing date is required."/>
+                  <p:outputLabel for="manager" value="Manager username"/>
+                  <p:selectOneMenu id="manager" value="#{closeCentre.editPeriodInput.manager}" required="true"><f:selectItem itemLabel="Select an authorised user" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.financeManagerUsers}"/></p:selectOneMenu>
+                  <p:outputLabel for="controller" value="Controller username"/>
+                  <p:selectOneMenu id="controller" value="#{closeCentre.editPeriodInput.controller}" required="true"><f:selectItem itemLabel="Select an authorised user" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.controllerUsers}"/></p:selectOneMenu>
+                  <p:outputLabel for="cfo" value="CFO username"/>
+                  <p:selectOneMenu id="cfo" value="#{closeCentre.editPeriodInput.cfo}" required="true"><f:selectItem itemLabel="Select an authorised user" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.cfoUsers}"/></p:selectOneMenu>
+                </p:panelGrid>
+                <p:commandButton value="Save changes" actionListener="#{closeCentre.savePeriod}" process="@form" update="@all"/>
+                <p:commandButton value="Cancel" actionListener="#{closeCentre.cancelEditPeriod}" process="@this" update="@all"/>
+                </h:panelGroup>
+              </h:form>
+            </p:tab>
+            <p:tab title="Create Period" rendered="#{closeCentre.manager}">
+              <h:form id="newPeriod">
+                <p:messages showDetail="true"/>
+                <h3>Create a financial closing period</h3>
+                <p>Copy only task definitions, owners and deadline offsets. Approvals, evidence and balances start fresh.</p>
+                <p>#{closeCentre.fiscalYearExplanation} Choose a financial year and select the month by its name (January through December). The accounting period automatically runs from day 1 through the last day of that month. Both closing dates must be on or after the period end. Example: the closing deadline must be on or after the last calendar day of the selected financial month. The calendar displays dates in day-month-year order (DD-MM-YYYY); the browser may use slashes instead of hyphens.</p>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="entity" value="Entity"/>
+                  <p:selectOneMenu id="entity" value="#{closeCentre.periodInput.entityId}" required="true">
+                    <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                    <f:selectItems value="#{closeCentre.state.entities}" var="item" itemLabel="#{item.name}" itemValue="#{item.id}"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel for="year" value="Financial year (configured fiscal range)"/>
+                  <p:selectOneMenu id="year" value="#{closeCentre.fiscalStartYear}" required="true"><f:selectItems value="#{closeCentre.fiscalYearChoices}"/></p:selectOneMenu>
+                  <p:outputLabel for="month" value="Financial month (select month name)"/>
+                  <p:selectOneMenu id="month" value="#{closeCentre.periodInput.month}" required="true" requiredMessage="Please select a financial month.">
+                    <f:selectItem itemLabel="Select financial month" itemValue="#{null}" noSelectionOption="true"/>
+                    <f:selectItem itemLabel="01 — January" itemValue="1"/>
+                    <f:selectItem itemLabel="02 — February" itemValue="2"/>
+                    <f:selectItem itemLabel="03 — March" itemValue="3"/>
+                    <f:selectItem itemLabel="04 — April" itemValue="4"/>
+                    <f:selectItem itemLabel="05 — May" itemValue="5"/>
+                    <f:selectItem itemLabel="06 — June" itemValue="6"/>
+                    <f:selectItem itemLabel="07 — July" itemValue="7"/>
+                    <f:selectItem itemLabel="08 — August" itemValue="8"/>
+                    <f:selectItem itemLabel="09 — September" itemValue="9"/>
+                    <f:selectItem itemLabel="10 — October" itemValue="10"/>
+                    <f:selectItem itemLabel="11 — November" itemValue="11"/>
+                    <f:selectItem itemLabel="12 — December" itemValue="12"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel for="target" value="Target close deadline (DD-MM-YYYY)"/>
+                  <p:inputText id="target" type="date" value="#{closeCentre.periodInput.targetDate}" required="true" requiredMessage="Target close deadline is required."/>
+                  <p:outputLabel for="closingDate" value="Planned / expected closing date (DD-MM-YYYY)"/>
+                  <p:inputText id="closingDate" type="date" value="#{closeCentre.periodInput.closingDate}" required="true" requiredMessage="Planned closing date is required."/>
+                  <p:outputLabel for="manager" value="Manager username"/>
+                  <p:selectOneMenu id="manager" value="#{closeCentre.periodInput.manager}" required="true"><f:selectItem itemLabel="Select an authorised user" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.financeManagerUsers}"/></p:selectOneMenu>
+                  <p:outputLabel for="controller" value="Controller username"/>
+                  <p:selectOneMenu id="controller" value="#{closeCentre.periodInput.controller}" required="true"><f:selectItem itemLabel="Select an authorised user" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.controllerUsers}"/></p:selectOneMenu>
+                  <p:outputLabel for="cfo" value="CFO username"/>
+                  <p:selectOneMenu id="cfo" value="#{closeCentre.periodInput.cfo}" required="true"><f:selectItem itemLabel="Select an authorised user" itemValue="" noSelectionOption="true"/><f:selectItems value="#{closeCentre.cfoUsers}"/></p:selectOneMenu>
+                  <p:outputLabel for="previous" value="Task setup source (templates or previous period)"/>
+                  <p:selectOneMenu id="previous" value="#{closeCentre.periodInput.previousPeriodId}">
+                    <f:selectItem itemLabel="Use active templates" itemValue=""/>
+                    <f:selectItems value="#{closeCentre.state.periods}" var="previous" itemLabel="#{previous.label}" itemValue="#{previous.id}"/>
+                  </p:selectOneMenu>
+                </p:panelGrid>
+                <p:commandButton value="Create period" actionListener="#{closeCentre.createPeriod}" process="@form" update="@form" oncomplete="window.scrollTo(0,0)"/>
+              </h:form>
+            </p:tab>
+            
+            <p:tab title="Company Onboarding" rendered="#{closeCentre.admin}">
+              <h:form id="companyOnboarding" styleClass="ricoh-company-onboarding">
+                <p:messages showDetail="true" closable="true"/>
+                <h3><i class="pi pi-building"/> Company Onboarding</h3>
+                <p>Manage the profile of an existing company for which you have COMPANY_ADMIN access. New companies and initial administrators must first be provisioned through a controlled administrator process.</p>
+                <p:panel header="Company profile" styleClass="ricoh-onboarding-panel">
+                  <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                    <p:outputLabel for="onboardCompany" value="Authorised company"/>
+                    <p:selectOneMenu id="onboardCompany" value="#{closeCentre.onboardingCompanyId}" required="true" requiredMessage="Choose a company.">
+                      <f:selectItem itemLabel="Select an authorised company" itemValue="" noSelectionOption="true"/>
+                      <f:selectItems value="#{closeCentre.onboardingCompanyChoices}"/>
+                    </p:selectOneMenu>
+                    <p:outputLabel for="onboardReg" value="Company registration number"/>
+                    <p:inputText id="onboardReg" value="#{closeCentre.onboardingRegistration}" maxlength="80"/>
+                    <p:outputLabel for="onboardTrade" value="Trading name"/>
+                    <p:inputText id="onboardTrade" value="#{closeCentre.onboardingTradingName}" maxlength="200"/>
+                    <p:outputLabel for="onboardEmail" value="Contact email"/>
+                    <p:inputText id="onboardEmail" value="#{closeCentre.onboardingEmail}" maxlength="254"/>
+                    <p:outputLabel for="onboardFY" value="Financial year starting month"/>
+                    <p:selectOneMenu id="onboardFY" value="#{closeCentre.onboardingFiscalMonth}">
+                      <f:selectItem itemLabel="January" itemValue="1"/><f:selectItem itemLabel="February" itemValue="2"/><f:selectItem itemLabel="March" itemValue="3"/><f:selectItem itemLabel="April" itemValue="4"/>
+                      <f:selectItem itemLabel="May" itemValue="5"/><f:selectItem itemLabel="June" itemValue="6"/><f:selectItem itemLabel="July" itemValue="7"/><f:selectItem itemLabel="August" itemValue="8"/>
+                      <f:selectItem itemLabel="September" itemValue="9"/><f:selectItem itemLabel="October" itemValue="10"/><f:selectItem itemLabel="November" itemValue="11"/><f:selectItem itemLabel="December" itemValue="12"/>
+                    </p:selectOneMenu>
+                  </p:panelGrid>
+                  <p:commandButton value="Save Company Profile" icon="pi pi-save" actionListener="#{closeCentre.saveOnboardingProfile}" process="@form" update="@form"/>
+                </p:panel>
+              </h:form>
+              <h:form id="companyMembership" styleClass="ricoh-company-onboarding">
+                <p:messages showDetail="true"/>
+                <p:panel header="Authorised company users" styleClass="ricoh-onboarding-panel">
+                  <p>Membership changes require COMPANY_ADMIN access to the selected company. Use the exact username of an enabled Axon Ivy user.</p>
+                  <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                    <p:outputLabel for="membershipCompany" value="Company"/>
+                    <p:selectOneMenu id="membershipCompany" value="#{closeCentre.onboardingCompanyId}" required="true">
+                      <f:selectItem itemLabel="Select an authorised company" itemValue="" noSelectionOption="true"/>
+                      <f:selectItems value="#{closeCentre.onboardingCompanyChoices}"/>
+                    </p:selectOneMenu>
+                    <p:outputLabel for="membershipUser" value="Axon Ivy username"/>
+                    <p:inputText id="membershipUser" value="#{closeCentre.onboardingMemberUsername}" maxlength="100" required="true"/>
+                    <p:outputLabel for="membershipRole" value="Company access level"/>
+                    <p:selectOneMenu id="membershipRole" value="#{closeCentre.onboardingMemberRole}">
+                      <f:selectItem itemLabel="Finance user" itemValue="FINANCE_USER"/>
+                      <f:selectItem itemLabel="Read only" itemValue="READ_ONLY"/>
+                      <f:selectItem itemLabel="Company administrator" itemValue="COMPANY_ADMIN"/>
+                    </p:selectOneMenu>
+                  </p:panelGrid>
+                  <p:commandButton value="Grant Company Access" icon="pi pi-user-plus" actionListener="#{closeCentre.grantOnboardingMember}" process="@form" update="@form"/>
+                </p:panel>
+              </h:form>
+            </p:tab>
+<p:tab title="Configuration" rendered="#{closeCentre.admin}">
+              <h:form id="financialYearSettings">
+                <p:messages showDetail="true"/>
+                <h3>Financial year configuration</h3>
+                <p>Choose the month in which the 12-month financial year starts. January means FY 2026 covers January–December 2026. April means FY 2026–2027 covers April 2026–March 2027. Existing periods retain their saved calendar dates.</p>
+                <p:outputLabel for="fiscalStart" value="Financial year starts in"/>
+                <p:selectOneMenu id="fiscalStart" value="#{closeCentre.fiscalStartMonth}" required="true">
+                  <f:selectItem itemLabel="January" itemValue="1"/><f:selectItem itemLabel="February" itemValue="2"/><f:selectItem itemLabel="March" itemValue="3"/><f:selectItem itemLabel="April" itemValue="4"/>
+                  <f:selectItem itemLabel="May" itemValue="5"/><f:selectItem itemLabel="June" itemValue="6"/><f:selectItem itemLabel="July" itemValue="7"/><f:selectItem itemLabel="August" itemValue="8"/>
+                  <f:selectItem itemLabel="September" itemValue="9"/><f:selectItem itemLabel="October" itemValue="10"/><f:selectItem itemLabel="November" itemValue="11"/><f:selectItem itemLabel="December" itemValue="12"/>
+                </p:selectOneMenu>
+                <p:commandButton value="Save financial year settings" actionListener="#{closeCentre.saveFiscalStartMonth}" process="@form" update="@form" icon="pi pi-save"/>
+              </h:form>
+              <h:form id="rules">
+                <p:messages showDetail="true"/>
+                <p:commandButton value="Import previous Ivy data into empty MySQL" actionListener="#{closeCentre.migrateLegacy}" process="@this" update="@all"/><h3>Approval and deadline rules</h3>
+                <p>Thresholds apply to the entity’s currency units. A journal always requires independent senior review. Additional approval applies strictly above each threshold.</p>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="managerLimit" value="Manager journal threshold"/>
+                  <p:inputNumber id="managerLimit" value="#{closeCentre.state.rules.managerJournalThreshold}" decimalPlaces="2" minValue="0" required="true" requiredMessage="Manager journal threshold is required."/>
+                  <p:outputLabel for="controllerLimit" value="Controller journal threshold"/>
+                  <p:inputNumber id="controllerLimit" value="#{closeCentre.state.rules.controllerJournalThreshold}" decimalPlaces="2" minValue="0" required="true" requiredMessage="Controller journal threshold is required."/>
+                  <p:outputLabel for="reconLimit" value="Reconciliation manager threshold"/>
+                  <p:inputNumber id="reconLimit" value="#{closeCentre.state.rules.reconciliationThreshold}" decimalPlaces="2" minValue="0" required="true" requiredMessage="Reconciliation manager threshold is required."/>
+                  <p:outputLabel for="escalation" value="Escalation days"/>
+                  <p:inputNumber id="escalation" value="#{closeCentre.state.rules.escalationDays}" decimalPlaces="0" thousandSeparator="" required="true" requiredMessage="Escalation days is required."/>
+                  <p:outputLabel for="reminder" value="Reminder days before due"/>
+                  <p:inputNumber id="reminder" value="#{closeCentre.state.rules.reminderDays}" decimalPlaces="0" thousandSeparator="" required="true" requiredMessage="Reminder days before due is required."/>
+                </p:panelGrid>
+                <p:commandButton value="Save rules" actionListener="#{closeCentre.saveRules}" process="@form" update="@form"/>
+                <p>Use recovery when pending records remain here but their workflow tasks no longer exist. Run as an administrator with access to all finance tasks and their process data.</p>
+                <p:commandButton value="Recover missing workflow tasks" actionListener="#{closeCentre.recoverMissingTasks}" process="@this" update="@all"/>
+                <p:commandButton value="Retry pending task dispatch" actionListener="#{closeCentre.retryDispatch}" process="@this" update="@form"/>
+              </h:form>
+              <h:form id="templates">
+                <p:messages showDetail="true"/>
+                <h3>Task templates</h3>
+                <p:dataTable value="#{closeCentre.state.templates}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Name">
+                    <h:outputText value="#{row.name}"/>
+                  </p:column>
+                  <p:column headerText="Department">
+                    <h:outputText value="#{row.department}"/>
+                  </p:column>
+                  <p:column headerText="Role">
+                    <h:outputText value="#{row.ownerRole}"/>
+                  </p:column>
+                  <p:column headerText="Instructions"><h:outputText value="#{row.description}"/></p:column>
+                  <p:column headerText="Evidence / completion"><h:outputText value="#{row.completionCriteria}"/></p:column>
+                  <p:column headerText="Due offset">
+                    <h:outputText value="#{row.dueOffset}"/>
+                  </p:column>
+                  <p:column headerText="Active">
+                    <h:outputText value="#{row.active}"/>
+                  </p:column>
+                  <p:column>
+                    <p:commandButton value="Edit" actionListener="#{closeCentre.editTemplate(row)}" process="@this" update="@form"/>
+                  </p:column>
+                </p:dataTable>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="name" value="Name"/>
+                  <p:inputText id="name" value="#{closeCentre.templateInput.name}" maxlength="4000" required="true" requiredMessage="Name is required."/>
+                  <p:outputLabel for="dept" value="Department"/>
+                  <p:inputText id="dept" value="#{closeCentre.templateInput.department}" maxlength="4000" required="true" requiredMessage="Department is required."/>
+                  <p:outputLabel for="description" value="Task instructions / scope"/>
+                  <p:inputTextarea id="description" value="#{closeCentre.templateInput.description}" rows="4" maxlength="4000" autoResize="false"/>
+                  <p:outputLabel for="completionCriteria" value="Completion criteria / required evidence"/>
+                  <p:inputTextarea id="completionCriteria" value="#{closeCentre.templateInput.completionCriteria}" rows="4" maxlength="4000" autoResize="false"/>
+                  <p:outputLabel for="ownerRole" value="Owner role"/>
+                  <p:selectOneMenu id="ownerRole" value="#{closeCentre.templateInput.ownerRole}" required="true">
+                    <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                    <f:selectItems value="#{closeCentre.roles}" var="item" itemLabel="#{item}" itemValue="#{item}"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel for="owner" value="Owner username (optional)"/>
+                  <p:inputText id="owner" value="#{closeCentre.templateInput.ownerUsername}" maxlength="4000"/>
+                  <p:outputLabel for="reviewRole" value="Reviewer role"/>
+                  <p:selectOneMenu id="reviewRole" value="#{closeCentre.templateInput.reviewerRole}" required="true">
+                    <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                    <f:selectItems value="#{closeCentre.roles}" var="item" itemLabel="#{item}" itemValue="#{item}"/>
+                  </p:selectOneMenu>
+                  <p:outputLabel for="offset" value="Days from target close"/>
+                  <p:inputNumber id="offset" value="#{closeCentre.templateInput.dueOffset}" decimalPlaces="0" thousandSeparator="" required="true" requiredMessage="Days from target close is required."/>
+                  <p:outputLabel for="mandatory" value="Mandatory"/>
+                  <p:selectBooleanCheckbox id="mandatory" value="#{closeCentre.templateInput.mandatory}"/>
+                  <p:outputLabel for="recon" value="Reconciliation"/>
+                  <p:selectBooleanCheckbox id="recon" value="#{closeCentre.templateInput.reconciliation}"/>
+                  <p:outputLabel for="active" value="Active"/>
+                  <p:selectBooleanCheckbox id="active" value="#{closeCentre.templateInput.active}"/>
+                </p:panelGrid>
+                <p:commandButton value="Save template" actionListener="#{closeCentre.saveTemplate}" process="@form" update="@form"/>
+              </h:form>
+              <h:form id="entities">
+                <p:messages showDetail="true"/>
+                <h3>Entities</h3>
+                <p:dataTable value="#{closeCentre.state.entities}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                  <p:column headerText="Name">
+                    <h:outputText value="#{row.name}"/>
+                  </p:column>
+                  <p:column headerText="Currency">
+                    <h:outputText value="#{row.currency}"/>
+                  </p:column>
+                </p:dataTable>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="entityName" value="Entity name"/>
+                  <p:inputText id="entityName" value="#{closeCentre.entityName}" maxlength="4000" required="true" requiredMessage="Entity name is required."/>
+                  <p:outputLabel for="currency" value="Currency (e.g. ZAR)"/>
+                  <p:inputText id="currency" value="#{closeCentre.entityCurrency}" maxlength="4000" required="true" requiredMessage="Currency (e.g. ZAR) is required."/>
+                </p:panelGrid>
+                <p:commandButton value="Add entity" actionListener="#{closeCentre.addEntity}" process="@form" update="@form"/>
+              </h:form>
+            </p:tab>
+          </p:tabView>
+          <h:form>
+            <p:commandButton value="Exit centre" actionListener="#{logic.close}" process="@this" update="@none"/>
+          </h:form>
+        </div>
+      </ui:define>
+    </ui:composition>
+  </h:body>
+</html>

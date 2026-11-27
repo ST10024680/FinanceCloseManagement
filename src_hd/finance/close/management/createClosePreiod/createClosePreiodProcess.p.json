@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A10B4847B0217C6",
+  "kind": "HTML_DIALOG",
+  "config": {
+    "data": "finance.close.management.createClosePreiod.createClosePreiodData"
+  },
+  "elements": [
+    {
+      "id": "f0",
+      "type": "HtmlDialogStart",
+      "name": "start(StartMonthEndCloseData)",
+      "config": {
+        "signature": "start",
+        "input": {
+          "params": [
+            {
+              "name": "startMonthEndClose",
+              "type": "finance.close.management.StartMonthEndCloseData",
+              "desc": ""
+            }
+          ],
+          "map": {
+            "out.startMonthEndClose": "param.startMonthEndClose"
+          }
+        },
+        "result": {
+          "params": [
+            {
+              "name": "startMonthEndClose",
+              "type": "finance.close.management.StartMonthEndCloseData",
+              "desc": ""
+            }
+          ],
+          "map": {
+            "result.startMonthEndClose": "in.startMonthEndClose"
+          }
+        },
+        "guid": "1A10B4847B19DF41"
+      },
+      "visual": {
+        "at": {
+          "x": 96,
+          "y": 64
+        }
+      },
+      "connect": [
+        {
+          "id": "f2",
+          "to": "f1"
+        }
+      ]
+    },
+    {
+      "id": "f1",
+      "type": "HtmlDialogEnd",
+      "visual": {
+        "at": {
+          "x": 224,
+          "y": 64
+        },
+        "labelOffset": {
+          "x": 10,
+          "y": 30
+        }
+      }
+    },
+    {
+      "id": "f3",
+      "type": "HtmlDialogEventStart",
+      "name": "close",
+      "config": {
+        "guid": "1A10B4847B5C76B3",
+        "output": {
+          "code": "finance.close.management.core.CloseService.assertPeriodCreated(in.startMonthEndClose.periodId);"
+        }
+      },
+      "visual": {
+        "at": {
+          "x": 96,
+          "y": 160
+        }
+      },
+      "connect": [
+        {
+          "id": "f5",
+          "to": "f4"
+        }
+      ]
+    },
+    {
+      "id": "f4",
+      "type": "HtmlDialogExit",
+      "visual": {
+        "at": {
+          "x": 224,
+          "y": 160
+        },
+        "labelOffset": {
+          "x": 10,
+          "y": 30
+        }
+      }
+    }
+  ]
+}

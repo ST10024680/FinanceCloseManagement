@@ -1,0 +1,160 @@
+<?xml version="1.0" ?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:f="http://xmlns.jcp.org/jsf/core" xmlns:h="http://xmlns.jcp.org/jsf/html" xmlns:ui="http://xmlns.jcp.org/jsf/facelets" xmlns:p="http://primefaces.org/ui">
+  <h:body>
+    <ui:composition template="/layouts/basic-10.xhtml">
+      <ui:define name="title">Finance close work</ui:define>
+      <ui:define name="content">
+        <h:outputStylesheet name="close-centre.css" library="finance"/>
+        <div class="close-centre">
+          <f:event type="preRenderView" listener="#{closeCentre.openWork(data.workId)}"/>
+          <span class="close-eyebrow">FINANCE WORKFLOW</span>
+          <h1>
+            <h:outputText value="#{closeCentre.currentWork.title}"/>
+          </h1>
+          <p>
+            <h:outputText value="#{closeCentre.period.label}"/>
+             · Due 
+            <h:outputText value="#{closeCentre.currentWork.dueDate}"/>
+             · 
+            <h:outputText value="#{closeCentre.currentWork.role}"/>
+          </p>
+          <h:form id="work" enctype="multipart/form-data">
+            <p:messages showDetail="true"/>
+            <h:panelGroup rendered="#{closeCentre.workPending}">
+              <h:panelGroup rendered="#{not empty closeCentre.currentTask}">
+                <p:panel header="Task details">
+                  <p>
+                    <h:outputText value="#{closeCentre.currentTask.name}"/>
+                     — 
+                    <h:outputText value="#{closeCentre.currentTask.status}"/>
+                  </p>
+                  <p>
+                    Previous comments: 
+                    <h:outputText value="#{closeCentre.currentTask.comment}"/>
+                  </p>
+                  <p>
+                    Recorded difference: 
+                    <h:outputText value="#{closeCentre.currentTask.difference}"/>
+                  </p>
+                </p:panel>
+              </h:panelGroup>
+              <h:panelGroup rendered="#{closeCentre.currentWork.kind eq 'TASK_EXECUTE' and closeCentre.currentTask.reconciliation}">
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="account" value="Bank/account name"/>
+                  <p:inputText id="account" value="#{closeCentre.workInput.account}" maxlength="4000" required="true" requiredMessage="Bank/account name is required."/>
+                  <p:outputLabel for="opening" value="Opening balance"/>
+                  <p:inputNumber id="opening" value="#{closeCentre.workInput.openingBalance}" decimalPlaces="2" required="true" requiredMessage="Opening balance is required."/>
+                  <p:outputLabel for="bank" value="Statement closing balance"/>
+                  <p:inputNumber id="bank" value="#{closeCentre.workInput.bankBalance}" decimalPlaces="2" required="true" requiredMessage="Statement closing balance is required."/>
+                  <p:outputLabel for="erp" value="ERP closing balance"/>
+                  <p:inputNumber id="erp" value="#{closeCentre.workInput.erpBalance}" decimalPlaces="2" required="true" requiredMessage="ERP closing balance is required."/>
+                </p:panelGrid>
+                <p>A nonzero difference requires an exception. Resolve the investigation and then resubmit corrected reconciliation data.</p>
+              </h:panelGroup>
+              <h:panelGroup rendered="#{not empty closeCentre.currentJournal}">
+                <p:panel header="Journal request">
+                  <p>
+                    <h:outputText value="#{closeCentre.currentJournal.description}"/>
+                  </p>
+                  <p>
+                    Reason: 
+                    <h:outputText value="#{closeCentre.currentJournal.reason}"/>
+                  </p>
+                  <p>
+                    Amount: 
+                    <h:outputText value="#{closeCentre.currentJournal.amount}"/>
+                     
+                    <h:outputText value="#{closeCentre.currentJournal.currency}"/>
+                  </p>
+                  <p:dataTable value="#{closeCentre.currentJournal.lines}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                    <p:column headerText="Account">
+                      <h:outputText value="#{row.account}"/>
+                    </p:column>
+                    <p:column headerText="Debit">
+                      <h:outputText value="#{row.debit}"/>
+                    </p:column>
+                    <p:column headerText="Credit">
+                      <h:outputText value="#{row.credit}"/>
+                    </p:column>
+                  </p:dataTable>
+                </p:panel>
+              </h:panelGroup>
+              <h:panelGroup rendered="#{not empty closeCentre.currentException}">
+                <p:panel header="Investigation">
+                  <p>
+                    <h:outputText value="#{closeCentre.currentException.reason}"/>
+                     — 
+                    <h:outputText value="#{closeCentre.currentException.description}"/>
+                  </p>
+                  <p>
+                    Difference: 
+                    <h:outputText value="#{closeCentre.currentException.amount}"/>
+                  </p>
+                </p:panel>
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="resolution" value="Resolution"/>
+                  <p:inputTextarea id="resolution" value="#{closeCentre.workInput.resolution}" rows="3" maxlength="4000" required="true" requiredMessage="Resolution is required."/>
+                </p:panelGrid>
+              </h:panelGroup>
+              <h:panelGroup rendered="#{closeCentre.currentWork.kind eq 'CLOSE_CONTROLLER' or closeCentre.currentWork.kind eq 'CLOSE_CFO'}">
+                <p:panel header="Close readiness">
+                  <p>
+                    Approved tasks: 
+                    <h:outputText value="#{closeCentre.period.approvedCount}"/>
+                     / 
+                    <h:outputText value="#{closeCentre.period.tasks.size()}"/>
+                  </p>
+                  <p>
+                    Open exceptions: 
+                    <h:outputText value="#{closeCentre.period.openExceptionCount}"/>
+                  </p>
+                  <ui:repeat value="#{closeCentre.blockers}" var="blocker">
+                    <div class="close-blocker">
+                      <h:outputText value="#{blocker}"/>
+                    </div>
+                  </ui:repeat>
+                </p:panel>
+              </h:panelGroup>
+              <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                <p:outputLabel for="decision" value="Decision"/>
+                <p:selectOneMenu id="decision" value="#{closeCentre.workInput.decision}" required="true">
+                  <f:selectItem itemLabel="Select…" itemValue="" noSelectionOption="true"/>
+                  <f:selectItems value="#{closeCentre.decisions}" var="item" itemLabel="#{item}" itemValue="#{item}"/>
+                </p:selectOneMenu>
+                <p:outputLabel for="comment" value="Comments / reason"/>
+                <p:inputTextarea id="comment" value="#{closeCentre.workInput.comment}" rows="3" maxlength="4000"/>
+              </p:panelGrid>
+              <h:panelGroup rendered="#{closeCentre.currentWork.kind eq 'TASK_EXECUTE' and closeCentre.currentTask.reconciliation}">
+                <p:panelGrid columns="2" layout="grid" styleClass="ui-panelgrid-blank ui-fluid" columnClasses="ui-g-12 ui-md-4,ui-g-12 ui-md-8">
+                  <p:outputLabel for="reason" value="Exception reason (when creating an exception)"/>
+                  <p:selectOneMenu id="reason" value="#{closeCentre.workInput.reason}" required="true">
+                    <f:selectItems value="#{closeCentre.reasons}" var="item" itemLabel="#{item}" itemValue="#{item}"/>
+                  </p:selectOneMenu>
+                </p:panelGrid>
+              </h:panelGroup>
+              <h3>Supporting evidence</h3>
+              <p>Upload evidence before completing the task. Maximum 2 MB per file.</p>
+              <p:fileUpload listener="#{closeCentre.upload}" mode="advanced" auto="true" sizeLimit="2097152" process="@this" update="@form"/>
+              <p:dataTable value="#{closeCentre.evidence}" var="row" paginator="true" rows="10" reflow="true" emptyMessage="No records yet.">
+                <p:column headerText="File">
+                  <h:outputText value="#{row.filename}"/>
+                </p:column>
+                <p:column>
+                  <p:commandButton value="Download" ajax="false" process="@this">
+                    <p:fileDownload value="#{closeCentre.download(row)}"/>
+                  </p:commandButton>
+                </p:column>
+              </p:dataTable>
+              <p:commandButton value="Complete decision" actionListener="#{closeCentre.completeWork}" process="@form" update="@form" oncomplete="if (!args.validationFailed) finishFinanceWork();" icon="pi pi-check"/>
+            </h:panelGroup>
+            <h:panelGroup rendered="#{not closeCentre.workPending}">
+              <p>This work item is complete or no longer required.</p>
+              <p:commandButton value="Close task" actionListener="#{logic.close}" process="@this" update="@form"/>
+            </h:panelGroup>
+            <p:remoteCommand name="finishFinanceWork" actionListener="#{logic.close}" process="@this"/>
+          </h:form>
+        </div>
+      </ui:define>
+    </ui:composition>
+  </h:body>
+</html>

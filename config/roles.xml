@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<role>
+ <identifier>Everybody</identifier>
+ <role><identifier>Accountant</identifier><displayName>Accountant</displayName></role>
+ <role><identifier>SeniorAccountant</identifier><displayName>Senior Accountant</displayName></role>
+ <role><identifier>FinanceManager</identifier><displayName>Finance Manager</displayName></role>
+ <role><identifier>FinancialController</identifier><displayName>Financial Controller</displayName></role>
+ <role><identifier>CFO</identifier><displayName>CFO</displayName></role>
+ <role><identifier>CompanyOnboardingAdmin</identifier><displayName>Company Onboarding Administrator</displayName></role>
+ <role><identifier>SystemAdministrator</identifier><displayName>System Administrator</displayName></role>
+</role>

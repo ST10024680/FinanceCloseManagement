@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A10B2C1AFC30406",
+  "config": {
+    "data": "finance.close.management.StartMonthEndCloseData"
+  },
+  "elements": [
+    {
+      "id": "f0",
+      "type": "RequestStart",
+      "name": "start",
+      "config": {
+        "signature": "start",
+        "permission": {
+          "role": "FinanceManager",
+          "anonymous": false
+        }
+      },
+      "visual": {
+        "at": {
+          "x": 96,
+          "y": 64
+        }
+      },
+      "connect": [
+        {
+          "id": "f2",
+          "to": "f3"
+        }
+      ]
+    },
+    {
+      "id": "f1",
+      "type": "TaskEnd",
+      "visual": {
+        "at": {
+          "x": 610,
+          "y": 64
+        },
+        "labelOffset": {
+          "x": 13,
+          "y": 33
+        }
+      }
+    },
+    {
+      "id": "f3",
+      "type": "DialogCall",
+      "name": "Create Close Period",
+      "config": {
+        "dialog": "finance.close.management.createClosePreiod:start(finance.close.management.StartMonthEndCloseData)",
+        "call": {
+          "map": {
+            "param.startMonthEndClose": "in"
+          }
+        },
+        "output": {
+          "map": {
+            "out": "result.startMonthEndClose"
+          }
+        }
+      },
+      "visual": {
+        "at": {
+          "x": 224,
+          "y": 64
+        }
+      },
+      "connect": [
+        {
+          "id": "f4",
+          "to": "dashboard",
+          "color": "default"
+        }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "type": "DialogCall",
+      "visual": {
+        "at": {
+          "x": 420,
+          "y": 60
+        }
+      },
+      "name": "Close Control Centre",
+      "config": {
+        "dialog": "finance.close.management.CloseCentre:start(String)",
+        "call": {
+          "map": {
+            "param.periodId": "in.periodId"
+          }
+        }
+      },
+      "connect": [
+        {
+          "id": "dashboardc",
+          "to": "f1"
+        }
+      ]
+    }
+  ]
+}

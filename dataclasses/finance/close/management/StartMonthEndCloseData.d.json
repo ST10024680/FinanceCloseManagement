@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.axonivy.com/data-class/12.0.1/data-class.json",
+  "simpleName": "StartMonthEndCloseData",
+  "namespace": "finance.close.management",
+  "fields": [
+    {
+      "name": "company"
+    },
+    {
+      "name": "financial_Year",
+      "type": "Number"
+    },
+    {
+      "name": "month"
+    },
+    {
+      "name": "period_start_date",
+      "type": "Date"
+    },
+    {
+      "name": "period_End_Date",
+      "type": "Date"
+    },
+    {
+      "name": "target_Close_Date",
+      "type": "Date"
+    },
+    {
+      "name": "finance_Manager"
+    },
+    {
+      "name": "controller"
+    },
+    {
+      "name": "cfo"
+    },
+    {
+      "name": "previousPeriodId"
+    },
+    {
+      "name": "periodId"
+    }
+  ]
+}

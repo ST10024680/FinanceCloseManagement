@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A40CC11AABB2204",
+  "config": {
+    "data": "finance.close.management.CloseCentreProcessData"
+  },
+  "elements": [
+    {
+      "id": "start",
+      "type": "RequestStart",
+      "name": "registerCompany",
+      "config": {
+        "signature": "registerCompany",
+        "permission": {
+          "role": "CompanyOnboardingAdmin",
+          "anonymous": false
+        }
+      },
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 60
+        }
+      },
+      "connect": [
+        {
+          "id": "c1",
+          "to": "dialog"
+        }
+      ]
+    },
+    {
+      "id": "dialog",
+      "type": "DialogCall",
+      "name": "Company Registration",
+      "config": {
+        "dialog": "finance.close.management.CompanyRegistration:start()"
+      },
+      "visual": {
+        "at": {
+          "x": 260,
+          "y": 60
+        }
+      },
+      "connect": [
+        {
+          "id": "c2",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "TaskEnd",
+      "visual": {
+        "at": {
+          "x": 440,
+          "y": 60
+        }
+      }
+    }
+  ]
+}

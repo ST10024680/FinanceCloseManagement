@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A2018DE87F9E2D8",
+  "config": {
+    "data": "finance.close.management.CloseWorkProcessData"
+  },
+  "elements": [
+    {
+      "id": "signal",
+      "type": "SignalStartEvent",
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 60
+        }
+      },
+      "name": "Finance work queued",
+      "config": {
+        "signalCode": "finance:close:work",
+        "output": {
+          "map": {
+            "out.workId": "signal.getSignalData() as String"
+          }
+        }
+      },
+      "connect": [
+        {
+          "id": "signalc",
+          "to": "check"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "type": "Alternative",
+      "visual": {
+        "at": {
+          "x": 230,
+          "y": 60
+        }
+      },
+      "name": "Still pending?",
+      "config": {
+        "conditions": {
+          "active": "finance.close.management.core.CloseService.dispatchable(in.workId)"
+        }
+      },
+      "connect": [
+        {
+          "id": "active",
+          "to": "load"
+        },
+        {
+          "id": "done",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "type": "Script",
+      "visual": {
+        "at": {
+          "x": 360,
+          "y": 60
+        }
+      },
+      "name": "Load live assignment",
+      "config": {
+        "output": {
+          "code": "import finance.close.management.core.CloseService;\nout.role = CloseService.getWork(in.workId).getRole();\nout.ownerUsername = CloseService.getWork(in.workId).getOwnerUsername();\nout.title = CloseService.getWork(in.workId).getTitle();"
+        }
+      },
+      "connect": [
+        {
+          "id": "loadc",
+          "to": "route"
+        }
+      ]
+    },
+    {
+      "id": "route",
+      "type": "Alternative",
+      "visual": {
+        "at": {
+          "x": 500,
+          "y": 60
+        }
+      },
+      "name": "Named owner?",
+      "config": {
+        "conditions": {
+          "named": "in.ownerUsername != null && !in.ownerUsername.isEmpty()"
+        }
+      },
+      "connect": [
+        {
+          "id": "named",
+          "to": "user"
+        },
+        {
+          "id": "pooled",
+          "to": "role"
+        }
+      ]
+    },
+    {
+      "id": "user",
+      "type": "UserTask",
+      "visual": {
+        "at": {
+          "x": 680,
+          "y": 40
+        }
+      },
+      "name": "Finance work",
+      "config": {
+        "dialog": "finance.close.management.CloseWork:start(String)",
+        "call": {
+          "map": {
+            "param.workId": "in.workId"
+          }
+        },
+        "task": {
+          "name": "<%=in.title%>",
+          "description": "Complete assigned finance close work. All decisions are validated against current business data.",
+          "category": "Finance/MonthEndClose",
+          "responsible": {
+            "type": "USER_FROM_ATTRIBUTE",
+            "activator": "in.ownerUsername"
+          },
+          "code": "finance.close.management.core.CloseService.register(in.workId, task.getId());"
+        }
+      },
+      "connect": [
+        {
+          "id": "userc",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "role",
+      "type": "UserTask",
+      "visual": {
+        "at": {
+          "x": 680,
+          "y": 190
+        }
+      },
+      "name": "Finance work",
+      "config": {
+        "dialog": "finance.close.management.CloseWork:start(String)",
+        "call": {
+          "map": {
+            "param.workId": "in.workId"
+          }
+        },
+        "task": {
+          "name": "<%=in.title%>",
+          "description": "Complete assigned finance close work. All decisions are validated against current business data.",
+          "category": "Finance/MonthEndClose",
+          "responsible": {
+            "type": "ROLE_FROM_ATTRIBUTE",
+            "activator": "in.role"
+          },
+          "code": "finance.close.management.core.CloseService.register(in.workId, task.getId());"
+        }
+      },
+      "connect": [
+        {
+          "id": "rolec",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "TaskEnd",
+      "visual": {
+        "at": {
+          "x": 870,
+          "y": 110
+        }
+      }
+    }
+  ]
+}

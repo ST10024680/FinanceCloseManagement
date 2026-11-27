@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A2097B985E1063B",
+  "config": {
+    "data": "finance.close.management.CloseCentreProcessData"
+  },
+  "elements": [
+    {
+      "id": "start",
+      "type": "ProgramStart",
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 60
+        }
+      },
+      "name": "Hourly deadline monitor",
+      "config": {
+        "javaClass": "finance.close.management.core.DeadlineStart"
+      },
+      "connect": [
+        {
+          "id": "startc",
+          "to": "check"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "type": "Script",
+      "visual": {
+        "at": {
+          "x": 280,
+          "y": 60
+        }
+      },
+      "name": "Remind, escalate and reverse",
+      "config": {
+        "output": {
+          "code": "finance.close.management.core.CloseService.runDeadlines();"
+        }
+      },
+      "connect": [
+        {
+          "id": "checkc",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "TaskEnd",
+      "visual": {
+        "at": {
+          "x": 470,
+          "y": 60
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A40CC11AABB2202",
+  "kind": "HTML_DIALOG",
+  "config": {
+    "data": "finance.close.management.CompanyRegistration.CompanyRegistrationData"
+  },
+  "elements": [
+    {
+      "id": "start",
+      "type": "HtmlDialogStart",
+      "name": "start()",
+      "config": {
+        "signature": "start",
+        "guid": "1A40CC11AABB2203"
+      },
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 60
+        }
+      },
+      "connect": [
+        {
+          "id": "c1",
+          "to": "screen"
+        }
+      ]
+    },
+    {
+      "id": "screen",
+      "type": "HtmlDialogEnd",
+      "visual": {
+        "at": {
+          "x": 260,
+          "y": 60
+        }
+      }
+    }
+  ]
+}

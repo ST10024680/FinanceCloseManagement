@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.axonivy.com/process/12.0.0/process.json",
+  "id": "1A20677DFB2CBCE6",
+  "config": {
+    "data": "finance.close.management.CloseCentreProcessData"
+  },
+  "elements": [
+    {
+      "id": "start",
+      "type": "RequestStart",
+      "visual": {
+        "at": {
+          "x": 100,
+          "y": 60
+        }
+      },
+      "name": "Month-End Close Control Centre",
+      "config": {
+        "signature": "open",
+        "permission": {
+          "anonymous": false,
+          "role": "Everybody"
+        }
+      },
+      "connect": [
+        {
+          "id": "startc",
+          "to": "dialog"
+        }
+      ]
+    },
+    {
+      "id": "dialog",
+      "type": "DialogCall",
+      "visual": {
+        "at": {
+          "x": 260,
+          "y": 60
+        }
+      },
+      "name": "Close Control Centre",
+      "config": {
+        "dialog": "finance.close.management.CloseCentre:start(String)",
+        "call": {
+          "map": {
+            "param.periodId": "in.periodId"
+          }
+        }
+      },
+      "connect": [
+        {
+          "id": "dialogc",
+          "to": "end"
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "type": "TaskEnd",
+      "visual": {
+        "at": {
+          "x": 430,
+          "y": 60
+        }
+      }
+    }
+  ]
+}
